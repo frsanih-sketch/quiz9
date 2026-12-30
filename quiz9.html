@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اختبار الاستقرارية وتكون السحب — كويز تفاعلي (المحاضرة 9)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            skybrand: {
+              50: '#f0f9ff',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 backdrop-blur bg-white/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center font-extrabold shadow">
+          ☁️
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold leading-tight">اختبار الاستقرارية وتكون السحب</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">المحاضرة 9 — 100 اختيار من متعدد + 100 صح وخطأ</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnTheme" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          🌓 تبديل الوضع
+        </button>
+        <button id="btnDownload" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 hover:bg-sky-700 text-white transition">
+          ⬇️ تحميل HTML
+        </button>
+        <button id="btnPrint" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          🖨️ طباعة
+        </button>
+        <button id="btnReset" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 transition">
+          🗑️ تصفير التقدم
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- Mode Switcher & Stats -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm no-print">
+      <div class="flex flex-wrap gap-2 mb-4" id="modeTabs">
+        <button data-mode="mcq" class="mode-btn px-4 py-2.5 rounded-xl text-sm font-bold transition">القسم الأول: اختيار من متعدد (100)</button>
+        <button data-mode="tf" class="mode-btn px-4 py-2.5 rounded-xl text-sm font-bold transition">القسم الثاني: صح وخطأ (100)</button>
+        <button data-mode="mixed20" class="mode-btn px-4 py-2.5 rounded-xl text-sm font-bold transition">اختبار سريع (20 عشوائي)</button>
+        <button data-mode="mixed30" class="mode-btn px-4 py-2.5 rounded-xl text-sm font-bold transition">اختبار مختلط (30 عشوائي)</button>
+        <button data-mode="review" class="mode-btn px-4 py-2.5 rounded-xl text-sm font-bold transition">مراجعة الأخطاء / ملحق الإجابات</button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+          <div class="text-xs text-slate-500 dark:text-slate-400">النتيجة الحالية</div>
+          <div id="statScore" class="text-lg font-extrabold text-sky-600 dark:text-sky-400">0 / 0</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+          <div class="text-xs text-slate-500 dark:text-slate-400">الدقة</div>
+          <div id="statAccuracy" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">0%</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+          <div class="text-xs text-slate-500 dark:text-slate-400">المُعلّمة (Flagged)</div>
+          <div id="statFlagged" class="text-lg font-extrabold text-amber-600 dark:text-amber-400">0</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+          <div class="text-xs text-slate-500 dark:text-slate-400">أفضل نتيجة</div>
+          <div id="statBest" class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">0%</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 col-span-2 sm:col-span-1">
+          <div class="text-xs text-slate-500 dark:text-slate-400">المؤقت</div>
+          <div class="flex items-center justify-center gap-2 mt-0.5">
+            <span id="statTimer" class="text-lg font-extrabold font-mono">00:00</span>
+            <button id="btnToggleTimer" type="button" class="text-xs px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700">تشغيل</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="mt-4">
+        <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+          <span id="progressLabel">التقدم: 0 من 0</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-sky-500 to-indigo-600 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls Bar (for quiz modes) -->
+    <section id="quizControls" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+      <div class="flex flex-wrap items-center gap-2" id="filterButtons">
+        <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white">الكل</button>
+        <button data-filter="unanswered" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">غير محلول</button>
+        <button data-filter="wrong" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">خاطئ</button>
+        <button data-filter="flagged" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">مُعلّم</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnViewToggle" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">
+          عرض: سؤال بسؤال
+        </button>
+        <button id="btnFinishQuiz" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
+          إنهاء وعرض الملخص
+        </button>
+      </div>
+    </section>
+
+    <!-- Summary Screen -->
+    <section id="summaryPanel" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold">ملخص الاختبار</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">توزيع الأداء ونسبة الدقة للجلسة الحالية</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnRetryWrong" type="button" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white">
+            إعادة اختبار الأسئلة الخاطئة
+          </button>
+          <button id="btnCloseSummary" type="button" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 dark:bg-slate-800">
+            العودة للأسئلة
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-center">
+        <div class="p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800">
+          <div class="text-xs text-sky-700 dark:text-sky-300">النسبة المئوية</div>
+          <div id="sumPercent" class="text-3xl font-extrabold text-sky-600 dark:text-sky-400 mt-1">0%</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+          <div class="text-xs text-emerald-700 dark:text-emerald-300">إجابات صحيحة</div>
+          <div id="sumCorrect" class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">0</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800">
+          <div class="text-xs text-rose-700 dark:text-rose-300">إجابات خاطئة</div>
+          <div id="sumWrong" class="text-3xl font-extrabold text-rose-600 dark:text-rose-400 mt-1">0</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800">
+          <div class="text-xs text-slate-600 dark:text-slate-300">غير محلول</div>
+          <div id="sumUnanswered" class="text-3xl font-extrabold mt-1">0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quiz Container -->
+    <section id="quizContainer" class="space-y-4"></section>
+
+    <!-- Single Question Navigation -->
+    <div id="singleNav" class="hidden flex items-center justify-between gap-4 no-print">
+      <button id="btnPrev" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50">
+        → السابق
+      </button>
+      <span id="singleCounter" class="text-sm font-bold text-slate-600 dark:text-slate-300">1 / 1</span>
+      <button id="btnNext" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-600 hover:bg-sky-700 text-white">
+        التالي ←
+      </button>
+    </div>
+
+    <!-- Review & Answer Key Panel -->
+    <section id="reviewPanel" class="hidden space-y-4">
+      <div class="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 text-sm text-amber-900 dark:text-amber-200">
+        <div class="font-bold mb-1">ملاحظة حول ملحق الإجابات في ملف PDF:</div>
+        <p class="leading-relaxed">
+          تمت مطابقة مفتاح الإجابات من «ملحق الإجابات الصحيحة» (1–50 و51–100 لكل قسم). بعض الخلايا في جدول الـ PDF تعاني من تشوهات OCR (مثل تكرار «أ» أو اختفاء حرف/رمز في بعض الصفوف، أو وجود تعارض طفيف بين نص السؤال وبعض الرموز في الملحق). تم تمييز أي عنصر يحتاج لتنبيه داخل بطاقة المراجعة أدناه.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button id="btnReviewWrongOnly" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white">أخطائي فقط</button>
+        <button id="btnReviewAllMcq" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800">مفتاح اختيار من متعدد (100)</button>
+        <button id="btnReviewAllTf" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800">مفتاح صح وخطأ (100)</button>
+      </div>
+
+      <div id="reviewList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+  </main>
+
+  <!-- Toast / Message Box -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold shadow-lg"></div>
+
+  <script>
+    // =========================================================================
+    // 1. EMBEDDED QUESTION BANK (100 MCQ + 100 T/F) FROM THE PDF
+    // =========================================================================
+    const MCQ_QUESTIONS = [
+      { id: 1, q: "أي من العمليات التالية يُعد من عمليات صعود الهواء (Processes that Lift)؟", opts: ["الرفع التضاريسي (Orographic Lifting)", "التبريد الإشعاعي الليلي", "الهبوط العام", "التبخر السطحي"], ans: 0 },
+      { id: 2, q: "ماذا يسمى الارتفاع الذي يبدأ عنده الهواء الصاعد المبرد بمعدل التناقص الذاتي الجاف بالتشبع والتكثف؟", opts: ["LCL", "WALR", "DALR", "ELR"], ans: 0 },
+      { id: 3, q: "لماذا تمتلك أغلب السحب قواعد مسطحة تقريباً؟", opts: ["بسبب ثبات سرعة الرياح", "لأن التكثف يبدأ عند مستوى محدد هو LCL", "لعدم وجود غبار في الجو", "بسبب الهبوط الحراري"], ans: 1 },
+      { id: 4, q: "ما الظاهرة التي تنتج في الجهة المقابلة للجبل نتيجة الرفع التضاريسي؟", opts: ["الضباب البحري", "صحراء ظل المطر (Rain shadow desert)", "الانعكاس الحراري", "الجبهة الباردة"], ans: 1 },
+      { id: 5, q: "في الرفع الجبهي (Frontal Wedging)، ماذا يحدث للهواء الدافئ الأقل كثافة؟", opts: ["يهبط أسفل الهواء البارد", "يُجبر على الصعود فوق الهواء البارد الأكثر كثافة", "يتجمد فوراً", "لا يتحرك رأسياً"], ans: 1 },
+      { id: 6, q: "يحدث التقارب (Convergence) عندما يتدفق الهواء نحو منطقة معينة من:", opts: ["اتجاه واحد فقط", "أكثر من اتجاه (غير الجبهات) فيصعد لأعلى", "طبقات الستراتوسفير فقط", "أسفل الجبال فقط"], ans: 1 },
+      { id: 7, q: "ما السبب المباشر للحمل الحراري الموضعي (Localized Convective Lifting)؟", opts: ["التسخين غير المتكافئ لسطح الأرض", "دوران الأرض", "الضغط الجوي المرتفع", "التيارات المحيطية"], ans: 0 },
+      { id: 8, q: "ماذا تسمى الجيوب أو الكتل الطافية من الهواء الساخن الصاعدة في الحمل الحراري؟", opts: ["الجبهات", "الحراريات (Thermals)", "الانعكاسات", "المنخفضات"], ans: 1 },
+      { id: 9, q: "في التغيرات الأدياباتيكية (Adiabatic Temperature Changes):", opts: ["تُضاف حرارة من الخارج", "تُسحب حرارة إلى الخارج", "لا تُضاف ولا تُسحب حرارة خارجياً", "يتوقف تغير الحرارة"], ans: 2 },
+      { id: 10, q: "عندما يُسمح للهواء بالتوسع (زيادة حجمه) أدياباتياً فإنه:", opts: ["يسخن", "يبرد", "يثبت", "يتأين"], ans: 1 },
+      { id: 11, q: "عندما يُضغط الهواء أدياباتياً فإنه:", opts: ["يسخن", "يبرد", "يتكثف فوراً", "يفقد كتلته"], ans: 0 },
+      { id: 12, q: "تُعرف الطرد الهوائي (Parcel) بأنها:", opts: ["كتلة صلبة من الجليد", "حجم وهمي من الهواء يعمل باستقلال نسبي", "طبقة كاملة من الغلاف الجوي", "سحابة ركامية"], ans: 1 },
+      { id: 13, q: "كم يبلغ معدل التناقص الذاتي الجاف (DALR) تقريباً لكل 1000 متر؟", opts: ["10°C", "6°C", "5°C", "2°C"], ans: 0 },
+      { id: 14, q: "كم يبلغ معدل التناقص الذاتي الجاف (DALR) تقريباً لكل 100 متر؟", opts: ["0.6°C", "1°C", "2°C", "10°C"], ans: 1 },
+      { id: 15, q: "معدل التناقص الذاتي الرطب (WALR) ينطبق على طرد هوائي:", opts: ["غير متكثف", "متكثف وصاعد", "هابط وجاف", "ثابت الارتفاع"], ans: 1 },
+      { id: 16, q: "كم يبلغ معدل التناقص الذاتي الرطب (WALR) في الشرائح تقريباً لكل 1000 متر؟", opts: ["~6°C", "10°C", "12°C", "0°C"], ans: 0 },
+      { id: 17, q: "هل يُطبق معدل التناقص الذاتي الرطب (WALR) على الكتل الهوائية الهابطة؟", opts: ["نعم دائماً", "لا، لا يُطبق على الكتل الهابطة", "فقط في الصيف", "فوق الجبال فقط"], ans: 1 },
+      { id: 18, q: "يكون الهواء مستقراً (Stable Air) عندما تكون حرارة الطرد مقارنة بالبيئة:", opts: ["أبرد وأكثر كثافة", "أدفأ وأقل كثافة", "مساوية تماماً", "أعلى بـ 10 درجات"], ans: 0 },
+      { id: 19, q: "الهواء المستقر يميل إلى:", opts: ["مقاومة الحركة الرأسية", "تسريع الصعود العنيف", "تكوين العواصف الرعدية", "الانفجار الحراري"], ans: 0 },
+      { id: 20, q: "يكون الهواء غير مستقر (Unstable Air) عندما تكون حرارة الطرد:", opts: ["أقل من المحيط", "أعلى من المحيط وأقل كثافة", "مساوية للمحيط", "صفراً"], ans: 1 },
+      { id: 21, q: "تُحدد أنواع الاستقرارية بمقارنة درجات الحرارة بمعدل:", opts: ["التناقص البيئي (ELR)", "التبخر البحري", "دوران الرياح", "الإشعاع الشمسي"], ans: 0 },
+      { id: 22, q: "شرط الاستقرارية المطلقة (Absolute Stability) هو:", opts: ["ELR > DALR", "ELR < WALR", "ELR < DALR فقط", "ELR = DALR"], ans: 1 },
+      { id: 23, q: "شرط عدم الاستقرارية المطلقة (Absolute Instability) هو:", opts: ["ELR < WALR", "ELR > DALR", "ELR = WALR", "ELR = 0"], ans: 1 },
+      { id: 24, q: "شرط عدم الاستقرارية المشروطة (Conditional Instability) هو:", opts: ["ELR > DALR", "ELR < WALR", "WALR < ELR < DALR", "ELR = 0"], ans: 2 },
+      { id: 25, q: "السحب الناتجة عن رفع هواء مستقر تتميز عادةً بـ:", opts: ["سماكة رأسية قليلة وأمطار خفيفة إن وجدت", "قمم شاهقة وأمطار غزيرة", "برد كثيف", "أعاصير"], ans: 0 },
+      { id: 26, q: "السحب المرتبطة بهواء غير مستقر تكون:", opts: ["مسطحة ورقيقة", "شاهقة الارتفاع ومصحوبة غالباً بأمطار غزيرة", "ضباباً سطحياً فقط", "خالية من الرطوبة"], ans: 1 },
+      { id: 27, q: "أي من التالي يعزز عدم الاستقرارية في الغلاف الجوي؟", opts: ["التبريد الإشعاعي للأرض ليلاً", "التسخين الشمسي المكثف للطبقة السفلى", "الهبوط العام للهواء", "المرور فوق سطح بارد"], ans: 1 },
+      { id: 28, q: "التبريد الإشعاعي من قمم السحب يؤدي إلى:", opts: ["زيادة عدم الاستقرارية", "زيادة الاستقرارية المطلقة", "تبخر السحب", "ثبات الحرارة"], ans: 0 },
+      { id: 29, q: "أي من التالي يزيد من استقرارية الهواء؟", opts: ["تسخين كتلة هوائية من الأسفل", "التبريد الإشعاعي لسطح الأرض بعد الغروب", "الرفع التضاريسي", "التقارب السطحي"], ans: 1 },
+      { id: 30, q: "الهبوط العام للهواء (Subsidence) عادةً:", opts: ["يزيد الاستقرارية وقد يبخر الغيوم", "يسبب أمطاراً غزيرة", "يخفض LCL", "يزيد DALR"], ans: 0 },
+      { id: 31, q: "في مخطط أنماط أدخنة المداخن، يرتبط النمط (Looping) بحالة:", opts: ["مستقرة", "غير مستقرة", "انعكاس علوي", "ضباب ليلي"], ans: 1 },
+      { id: 32, q: "في مخطط أنماط أدخنة المداخن، يرتبط النمط (Fanning) بحالة:", opts: ["مستقرة / انقلاب", "غير مستقرة جداً", "عاصفة رعدية", "حمل حراري قوي"], ans: 0 },
+      { id: 33, q: "في مخطط أنماط أدخنة المداخن، يرتبط النمط (Coning) بحالة:", opts: ["متعادلة (Neutral)", "انقلاب سطحي", "تبخر كامل", "جبهة باردة"], ans: 0 },
+      { id: 34, q: "في مثال صفحة 12، إذا كانت حرارة السطح 32°C وارتفع الهواء جافاً إلى 2000m بمعدل 10°C/1000m فكم تصبح حرارته؟", opts: ["12°C", "22°C", "2°C", "-3°C"], ans: 0, note: "ملحق PDF يشير إلى (أ)؛ حسابياً 32 - 20 = 12°C." },
+      { id: 35, q: "في مثال صفحة 12، عند مستوى التكثف 3000m تكون الحرارة 2°C، فكم تصبح عند 4000m إذا كان المعدل الرطب ~5°C/1000m؟", opts: ["-3°C", "7°C", "2°C", "12°C"], ans: 0 },
+      { id: 36, q: "في شريحة الحالة المتعادلة (Neutral) من مخطط الاستقرارية:", opts: ["T_parcel = T_air", "T_parcel > T_air", "T_parcel < T_air", "لا توجد حرارة"], ans: 0 },
+      { id: 37, q: "مرور كتلة هوائية فوق سطح دافئ وتسخينها من الأسفل يؤدي إلى:", opts: ["تعزيز عدم الاستقرارية", "تعزيز الاستقرارية", "انعدام التكثف", "تشكل الانعكاس"], ans: 0 },
+      { id: 38, q: "مرور كتلة هوائية فوق سطح بارد وتبريدها من الأسفل يؤدي إلى:", opts: ["تعزيز الاستقرارية", "زيادة العواصف الرعدية", "ارتفاع LCL", "زيادة ELR"], ans: 0 },
+      { id: 39, q: "الحركة التصاعدية العامة الناتجة عن الرفع التضاريسي والجبهات والتقارب:", opts: ["تعزز عدم الاستقرارية", "تمنع تكون السحب", "تزيد الضغط السطحي", "توقف التبريد"], ans: 0 },
+      { id: 40, q: "ماذا يُسمى الجهاز الموضح في مراجعة الاستقرارية (Radiosonde)؟", opts: ["مقياس مطر", "مسبار لاسلكي لقياس الغلاف الجوي", "بارومتر زئبقي", "أنيمومتر"], ans: 1 },
+      { id: 41, q: "ما الخاصية الأساسية للطرد الهوائي في تعريف المحاضرة؟", opts: ["حجمه عادة بضع مئات من الأمتار المكعبة", "يتبادل الحرارة بحرية مع المحيط", "لا يتغير حجمه أبداً", "يوجد في الميزوسفير فقط"], ans: 0 },
+      { id: 42, q: "في مخطط Fumigation للمدخنة، يظهر مزيج من:", opts: ["انقلاب علوي واستقرار أسفله", "تعادل كامل", "هواء جاف فقط", "صفاء تام"], ans: 0 },
+      { id: 43, q: "في مخطط Lofting للمدخنة، يكون الانبعاث فوق:", opts: ["طبقة انقلاب سطحي", "عاصفة رعدية", "جبل مرتفع", "بحر مفتوح"], ans: 0 },
+      { id: 44, q: "الجبهة الهوائية (Front) تحدث عندما:", opts: ["يتصادم هواء دافئ وهواء بارد", "تتساوى الرطوبة", "تتوقف الرياح", "يرتفع البحر"], ans: 0 },
+      { id: 45, q: "في شريحة LCL، يُشار إلى Dry adiabatic lapse rate بـ:", opts: ["9.8°C لكل 1000m", "2°C لكل 1000m", "15°C لكل 1000m", "0°C لكل 1000m"], ans: 0 },
+      { id: 46, q: "في شريحة LCL، يُشار إلى Moist adiabatic lapse rate بـ:", opts: ["حوالي 5–6°C لكل 1000m", "20°C لكل 1000m", "100°C لكل 100m", "12°C لكل 1000m"], ans: 0 },
+      { id: 47, q: "عند هبوط الهواء في شريحة DALR (صفحة 10) من 17 إلى 20°C فإن الهواء:", opts: ["يسخن", "يبرد", "يتجمد", "يتكثف"], ans: 0 },
+      { id: 48, q: "في شريحة WALR (صفحة 11)، عند صعود الهواء من 20°C إلى 18.5°C يحدث:", opts: ["تبريد مع تكثف", "تسخين جاف", "تبخر كامل", "هبوط سريع"], ans: 0 },
+      { id: 49, q: "لماذا يزداد استقرار الهواء أثناء الهبوط العام (Subsidence)؟", opts: ["لأن الهواء أعلاه يُسخّن", "لأن الهواء يتجمد", "لزيادة الرطوبة", "لظهور الجبال"], ans: 0 },
+      { id: 50, q: "في مراجعة الاستقرارية المطلقة (صفحة 17)، كان ELR يساوي:", opts: ["5°C/1000m", "12°C/1000m", "20°C/1000m", "0°C/1000m"], ans: 0 },
+      { id: 51, q: "في مراجعة عدم الاستقرارية المطلقة (صفحة 18)، كان ELR يساوي:", opts: ["12°C/1000m", "3°C/1000m", "5°C/1000m", "1°C/1000m"], ans: 0 },
+      { id: 52, q: "في مراجعة عدم الاستقرارية المشروطة (صفحة 19)، كان ELR يساوي:", opts: ["8°C/1000m", "15°C/1000m", "2°C/1000m", "0°C/1000m"], ans: 0 },
+      { id: 53, q: "أي من التالي يُعد وصفاً صحيحاً لـ Highly Idealized في سياق Parcel؟", opts: ["نموذج تبسيطي افتراضي", "قياس مباشر للأقمار الصناعية", "ظاهرة سطحية فقط", "قانون فيزيائي مطلق"], ans: 0 },
+      { id: 54, q: "في حالة التقارب الهوائي، لا يستطيع الهواء الهبوط إلى أسفل لأنه:", opts: ["يصطدم بالهواء المتدفق من الاتجاهات الأخرى", "يفقد وزنه", "يتحول إلى جليد", "يرتفع الضغط"], ans: 0 },
+      { id: 55, q: "ما العلاقة بين كثافة الطرد الهوائي المستقر والبيئة المحيطة؟", opts: ["الطرد أكثر كثافة من المحيط", "الطرد أقل كثافة من المحيط", "الكثافة صفر", "لا علاقة"], ans: 0 },
+      { id: 56, q: "ما العلاقة بين كثافة الطرد الهوائي غير المستقر والبيئة المحيطة؟", opts: ["الطرد أقل كثافة من المحيط", "الطرد أكثر كثافة من المحيط", "الكثافة متساوية", "تزداد مع الهبوط"], ans: 0 },
+      { id: 57, q: "إذا سُمح للطرد غير المستقر بالصعود، فإنه يستمر حتى:", opts: ["يصل إلى ارتفاع تتساوى فيه حرارته مع المحيط", "يتوقف عند 100m", "يخرج من الغلاف الجوي", "يتجمد بالكامل"], ans: 0 },
+      { id: 58, q: "في شريحة تغيرات الحرارة الأدياباتيكية (صفحة 8)، عند السطح تكون الحرارة:", opts: ["32°C", "2°C", "-10°C", "0°C"], ans: 0 },
+      { id: 59, q: "في الشريحة نفسها (صفحة 8)، عند 3000m تكون حرارة الطرد الصاعد:", opts: ["2°C", "22°C", "32°C", "40°C"], ans: 0 },
+      { id: 60, q: "في الشريحة نفسها (صفحة 8)، عند الهبوط يكون الضغط الجوي:", opts: ["أعلى عند السطح", "أقل عند السطح", "ثابتاً في كل الارتفاعات", "معدوماً"], ans: 0 },
+      { id: 61, q: "أي عملية تؤدي إلى تكوّن صحراء ظل المطر؟", opts: ["الرفع التضاريسي", "التقارب الاستوائي", "الحمل الحراري", "الانعكاس الليلي"], ans: 0 },
+      { id: 62, q: "أي من العبارات التالية تصف الجبهة الهوائية في المحاضرة؟", opts: ["منطقة تصادم الهواء الدافئ والبارد", "طبقة الأوزون", "سحابة سمحاقية", "رياح تجارية"], ans: 0 },
+      { id: 63, q: "كم عدد العمليات الرئيسية المذكورة لصعود الهواء في الصفحة 2؟", opts: ["4 عمليات", "عمليتان", "6 عمليات", "8 عمليات"], ans: 0 },
+      { id: 64, q: "كم عدد أنواع الاستقرارية المذكورة في الصفحة 16؟", opts: ["3 أنواع", "نوعان", "5 أنواع", "6 أنواع"], ans: 0 },
+      { id: 65, q: "عند مقارنة ELR مع DALR وWALR، فإن الاستقرارية المشروطة تقع:", opts: ["بين WALR و DALR", "أقل من WALR", "أكبر من DALR", "خارج النطاق"], ans: 0 },
+      { id: 66, q: "أي من التالي يُعد من عوامل تعزيز عدم الاستقرارية؟", opts: ["التبريد الإشعاعي من قمم السحب", "التبريد الإشعاعي لسطح الأرض بعد الغروب", "الهبوط العام", "عبور سطح بارد"], ans: 0 },
+      { id: 67, q: "أي من التالي يُعد من عوامل تعزيز الاستقرارية؟", opts: ["تبريد كتلة هوائية من الأسفل فوق سطح بارد", "التسخين الشمسي المكثف", "الرفع التضاريسي", "التقارب"], ans: 0 },
+      { id: 68, q: "في حالة الهبوط العام (Subsidence)، ما النتيجة المحتملة للسحب الموجودة؟", opts: ["تبخرها (evaporation of clouds)", "تضاعف سماكتها", "تحولها إلى جبال", "زيادة البرق"], ans: 0 },
+      { id: 69, q: "إذا كان الهواء صاعداً وجافاً، فإن معدل تبرده يساوي:", opts: ["DALR", "WALR", "صفر", "ELR فقط"], ans: 0 },
+      { id: 70, q: "إذا بدأ الهواء بالتكثف بعد بلوغ LCL، فإن معدل تبرده مع استمرار الصعود:", opts: ["يقل ليصبح WALR", "يزداد إلى 20°C/1000m", "يتوقف", "ينعكس"], ans: 0 },
+      { id: 71, q: "أي من المصطلحات التالية يعني «التسخين التفاضلي»؟", opts: ["Differential heating", "Subsidence", "Inversion", "Convergence"], ans: 0 },
+      { id: 72, q: "أي من المصطلحات التالية يعني «مقاومة الحركة الرأسية»؟", opts: ["Stability", "Convergence", "Evaporation", "Thermal"], ans: 0 },
+      { id: 73, q: "في شريحة أنواع الاستقرارية (صفحة 16)، يُشبه معدل التناقص المستقر الكبير بـ:", opts: ["زنبرك صلب يقاوم الحركة الرأسية", "بالون طائر", "شلال ماء", "مروحة"], ans: 0 },
+      { id: 74, q: "عند وجود هواء مستقر يُجبر على الصعود فوق جبل، فإن الهطول إن وجد يكون:", opts: ["خفيفاً", "إعصارياً", "بردياً كثيفاً", "مستحيلاً"], ans: 0 },
+      { id: 75, q: "السحب الركامية الشاهقة المرتبطة بالهواء غير المستقر ترتبط غالباً بـ:", opts: ["أمطار غزيرة", "رذاذ خفيف", "صفاء دائم", "جفاف تام"], ans: 0 },
+      { id: 76, q: "ما اسم المحاضرة المذكورة في الصفحة الأولى؟", opts: ["Lecture 9: Stability & Cloud Development", "Lecture 5: Winds", "Lecture 12: Climate", "Lecture 1: Oceans"], ans: 0 },
+      { id: 77, q: "في الرفع التضاريسي، يرتفع الهواء فوق:", opts: ["حاجز جبلي أو تضاريسي", "بحيرة هادئة", "طبقة الأوزون", "خط الاستواء فقط"], ans: 0 },
+      { id: 78, q: "في الرفع الجبهي، الهواء البارد يكون:", opts: ["أكثر برودة وكثافة", "أقل كثافة", "أدفأ من الهواء الصاعد", "جافاً تماماً دائماً"], ans: 0 },
+      { id: 79, q: "في التقارب الهوائي، ماذا يحدث للهواء عند السطح؟", opts: ["يصعد إلى أعلى", "يغوص في الأرض", "يتجمد", "يتوقف"], ans: 0 },
+      { id: 80, q: "في الحمل الحراري الموضعي، تتكون السحب:", opts: ["بعد الوصول إلى LCL", "قبل التسخين", "تحت الأرض", "في غياب الرطوبة"], ans: 0 },
+      { id: 81, q: "أي عبارة صحيحة عن مفهوم Adiabatic؟", opts: ["عدم انتقال الحرارة للداخل أو الخارج", "تسخين مباشر بالشمس", "تبريد بالرياح القطبية", "زيادة الكتلة"], ans: 0 },
+      { id: 82, q: "في مخطط الاستقرارية (صفحة 13)، الكرة الحمراء تمثل:", opts: ["Unstable", "Stable", "Neutral", "Inversion"], ans: 0 },
+      { id: 83, q: "في المخطط نفسه (صفحة 13)، الكرة الزرقاء تمثل:", opts: ["Stable", "Unstable", "Neutral", "Dry"], ans: 0 },
+      { id: 84, q: "في المخطط نفسه (صفحة 13)، الكرة الخضراء تمثل:", opts: ["Neutral", "Stable", "Unstable", "Wet"], ans: 0 },
+      { id: 85, q: "أي من التالي يصف Subsidence بدقة؟", opts: ["حركة هوائية عامة نحو الأسفل", "صعود سريع عبر الجبال", "تصادم جبهتين", "تكثف ليلي"], ans: 0 },
+      { id: 86, q: "إذا كان ELR = 5°C/1000m و WALR = 6°C/1000m فالحالة هي:", opts: ["Absolute Stability", "Absolute Instability", "Conditional Instability", "Neutral"], ans: 0 },
+      { id: 87, q: "إذا كان ELR = 12°C/1000m و DALR = 10°C/1000m فالحالة هي:", opts: ["Absolute Instability", "Absolute Stability", "Conditional Instability", "Inversion"], ans: 0 },
+      { id: 88, q: "إذا كان ELR = 8°C/1000m و WALR = 6°C/1000m و DALR = 10°C/1000m فالحالة هي:", opts: ["Conditional Instability", "Absolute Stability", "Absolute Instability", "Subsidence"], ans: 0 },
+      { id: 89, q: "أي من التالي يُعد عاملاً يعزز عدم الاستقرارية؟", opts: ["تسخين كتلة هوائية من الأسفل فوق سطح دافئ", "التبريد الإشعاعي بعد الغروب", "الهبوط العام", "الانقلاب الحراري"], ans: 0 },
+      { id: 90, q: "في شريحة DALR (صفحة 10)، ماذا يعني اختصار DALR؟", opts: ["Dry Adiabatic Lapse Rate", "Dew Air Lift Ratio", "Daily Altitude Level Rate", "Dry Air Lower Region"], ans: 0 },
+      { id: 91, q: "في شريحة WALR (صفحة 11)، ماذا يعني اختصار WALR؟", opts: ["Wet Adiabatic Lapse Rate", "Warm Air Lift Rate", "Wind Altitude Lapse Ratio", "Water Air Level Rate"], ans: 0 },
+      { id: 92, q: "ما المقصود بـ LCL؟", opts: ["Lifted Condensation Level", "Lower Cloud Layer", "Lapse Condensation Limit", "Local Convection Line"], ans: 0 },
+      { id: 93, q: "في حالة الطرد الهوائي المستقر، إذا أُزيح إلى أعلى ثم تُرك فإنه:", opts: ["يقاوم ويعود / يهبط نحو موضعه الأصلي", "يستمر في الصعود بلا توقف", "ينفجر", "يتجمد"], ans: 0 },
+      { id: 94, q: "في حالة الطرد الهوائي غير المستقر، يكون الهواء الصاعد:", opts: ["أدفأ من البيئة المحيطة", "أبرد من البيئة المحيطة", "مساوياً للبيئة", "جافاً تماماً"], ans: 0 },
+      { id: 95, q: "ما الذي يميز الهواء المتعادل في مخطط الاستقرارية؟", opts: ["T_parcel = T_air", "T_parcel > T_air", "T_parcel < T_air", "لا يوجد هواء"], ans: 0 },
+      { id: 96, q: "أي من التالي يرتبط بزيادة الاستقرارية في عمود الهواء؟", opts: ["General subsidence", "Orographic lifting", "Frontal wedging", "Intense solar heating"], ans: 0 },
+      { id: 97, q: "في مراجعة الاستقرارية (صفحة 22–24)، يتم قياس درجات الحرارة عبر بالون طقس يحمل:", opts: ["Radiosonde", "Hygrometer", "Rain gauge", "Compass"], ans: 0 },
+      { id: 98, q: "إذا بردت قمم السحب بالإشعاع، فإن ذلك:", opts: ["يزيد عدم الاستقرارية", "يوقف التكثف", "يرفع الضغط السطحي", "يزيل السحب"], ans: 0 },
+      { id: 99, q: "في حالة الانقلاب الحراري (Inversion)، يكون نمط الدخان المرتبط بالاستقرار:", opts: ["Fanning", "Looping", "Convective", "Explosive"], ans: 0 },
+      { id: 100, q: "الهدف الأساسي من دراسة الاستقرارية الجوية هو:", opts: ["فهم مقاومة أو دعم الحركة الرأسية وتكون السحب", "قياس عمق المحيطات", "تحديد مواقع النجوم", "حساب سرعة الضوء"], ans: 0 }
+    ];
+
+    const TF_QUESTIONS = [
+      { id: 1, q: "الرفع التضاريسي يحدث عندما يُجبر الهواء على الصعود فوق حاجز جبلي.", ans: true },
+      { id: 2, q: "مستوى التكثف المرفوع (LCL) هو الارتفاع الذي يبدأ عنده التكثف.", ans: true },
+      { id: 3, q: "معظم السحب لها قواعد مسطحة بسبب ثبات مستوى التكثف.", ans: true },
+      { id: 4, q: "صحراء ظل المطر تتكون على الجانب المواجه للرياح الصاعدة من الجبل.", ans: false },
+      { id: 5, q: "في الرفع الجبهي، يصعد الهواء الأدفأ والأقل كثافة فوق الهواء الأبرد والأكثر كثافة.", ans: true },
+      { id: 6, q: "التقارب يحدث عندما يتدفق الهواء من اتجاه واحد فقط.", ans: false },
+      { id: 7, q: "التسخين غير المتكافئ لسطح الأرض يسبب الحمل الحراري الموضعي.", ans: true },
+      { id: 8, q: "الحراريات (Thermals) هي كتل من الهواء البارد الهابط.", ans: false },
+      { id: 9, q: "التغير الأدياباتي يعني عدم إضافة أو سحب حرارة خارجياً.", ans: true },
+      { id: 10, q: "عندما يتوسع الهواء أدياباتياً فإنه يبرد.", ans: true },
+      { id: 11, q: "عندما يُضغط الهواء أدياباتياً فإنه يسخن.", ans: true },
+      { id: 12, q: "الطرد الهوائي (Parcel) حجم وهمي من الهواء يعمل باستقلال عن المحيط.", ans: true },
+      { id: 13, q: "معدل التناقص الذاتي الجاف (DALR) يساوي 10°C لكل 1000m تقريباً.", ans: true },
+      { id: 14, q: "معدل التناقص الذاتي الجاف يساوي 1°C لكل 100m.", ans: true },
+      { id: 15, q: "معدل التناقص الذاتي الرطب (WALR) ينطبق على طرد هوائي غير متكثف.", ans: false },
+      { id: 16, q: "في المحاضرة، يُقدر WALR بحوالي 6°C لكل 1000m.", ans: true },
+      { id: 17, q: "لا يُطبق WALR على الكتل الهوائية الهابطة.", ans: true },
+      { id: 18, q: "الهواء المستقر يقاوم الحركة الرأسية.", ans: true },
+      { id: 19, q: "الطرد الهوائي المستقر يكون أكثر كثافة من البيئة المحيطة.", ans: true },
+      { id: 20, q: "الطرد الهوائي غير المستقر يكون أقل كثافة من المحيط.", ans: true },
+      { id: 21, q: "تُحدد أنواع الاستقرارية بمقارنة درجات الحرارة بمعدل التناقص البيئي (ELR).", ans: true },
+      { id: 22, q: "الاستقرارية المطلقة تتحقق عندما يكون ELR أقل من WALR.", ans: true },
+      { id: 23, q: "عدم الاستقرارية المطلقة تتحقق عندما يكون ELR أكبر من DALR.", ans: true },
+      { id: 24, q: "عدم الاستقرارية المشروطة تعني أن ELR يقع بين WALR و DALR.", ans: true },
+      { id: 25, q: "السحب الناتجة عن رفع هواء مستقر تكون ذات سماكة رأسية كبيرة.", ans: false },
+      { id: 26, q: "السحب المرتبطة بهواء غير مستقر تكون شاهقة ومصحوبة غالباً بأمطار غزيرة.", ans: true },
+      { id: 27, q: "التسخين الشمسي المكثف للطبقة السفلى يعزز عدم الاستقرارية.", ans: true },
+      { id: 28, q: "التبريد الإشعاعي من قمم السحب يزيد من عدم الاستقرارية.", ans: true },
+      { id: 29, q: "التبريد الإشعاعي لسطح الأرض بعد الغروب يزيد الاستقرارية.", ans: true },
+      { id: 30, q: "الهبوط العام للهواء (Subsidence) يزيد الاستقرارية غالباً.", ans: true },
+      { id: 31, q: "يمكن أن يؤدي الهبوط العام إلى تبخر الغيوم.", ans: true },
+      { id: 32, q: "في مخطط المداخن، النمط Looping يرتبط بالهواء غير المستقر.", ans: true },
+      { id: 33, q: "في مخطط المداخن، النمط Fanning يرتبط بالاستقرار والانقلاب.", ans: true },
+      { id: 34, q: "في مخطط المداخن، النمط Coning يرتبط بالحالة المتعادلة.", ans: true },
+      { id: 35, q: "الجبهة الهوائية هي منطقة تصادم الهواء الدافئ والبارد.", ans: true },
+      { id: 36, q: "في شريحة LCL صفحة 3، يبدأ التكثف عندما يصبح الهواء مشبعاً.", ans: true },
+      { id: 37, q: "في الرفع التضاريسي، يحدث الهطول غالباً أثناء صعود الهواء.", ans: true },
+      { id: 38, q: "الهواء البارد في الرفع الجبهي يكون أقل كثافة من الهواء الدافئ.", ans: false },
+      { id: 39, q: "في التقارب الهوائي، لا يستطيع الهواء الهبوط إلى أسفل فيصعد لأعلى.", ans: true },
+      { id: 40, q: "بعد وصول الحراريات إلى LCL تتكون السحب.", ans: true },
+      { id: 41, q: "في التغيرات الأدياباتيكية، تتغير حرارة الهواء بسبب التمدد والانضغاط.", ans: true },
+      { id: 42, q: "الطرد الهوائي في المحاضرة يُعد نموذجاً مثالياً مبسطاً (Highly Idealized).", ans: true },
+      { id: 43, q: "معدل التناقص الذاتي الرطب يساوي معدل التناقص الذاتي الجاف دائماً.", ans: false },
+      { id: 44, q: "عند هبوط الهواء في DALR فإنه يبرد.", ans: false },
+      { id: 45, q: "في شريحة WALR (صفحة 11)، عند صعود الهواء من 20°C إلى 18.5°C فإنه يبرد.", ans: true },
+      { id: 46, q: "في الحالة المتعادلة (Neutral)، تكون حرارة الطرد مساوية لحرارة البيئة.", ans: true },
+      { id: 47, q: "الهواء المستقر يميل إلى الصعود السريع التلقائي.", ans: false },
+      { id: 48, q: "الطرد غير المستقر يستمر في الصعود حتى تتساوى حرارته مع المحيط.", ans: true },
+      { id: 49, q: "مقارنة طرد هوائي بالبيئة المحيطة تحدد صعوده أو هبوطه.", ans: true },
+      { id: 50, q: "في صفحة 17، يُمثل ELR بـ 5°C/1000m.", ans: true },
+      { id: 51, q: "في صفحة 18، يُمثل ELR بـ 12°C/1000m.", ans: true },
+      { id: 52, q: "في صفحة 19، يُمثل ELR بـ 8°C/1000m.", ans: true },
+      { id: 53, q: "تسخين كتلة هوائية من الأسفل عند مرورها فوق سطح دافئ يزيد الاستقرارية.", ans: false },
+      { id: 54, q: "تبريد كتلة هوائية من الأسفل عند مرورها فوق سطح بارد يزيد الاستقرارية.", ans: true },
+      { id: 55, q: "الحركة التصاعدية العامة الناتجة عن التقارب تعزز عدم الاستقرارية.", ans: true },
+      { id: 56, q: "الهبوط العام يرفع استقرارية الهواء لأن الهواء أعلاه يُسخن.", ans: true },
+      { id: 57, q: "السحب المرتبطة بالهواء المستقر تكون أمطارها إن وجدت خفيفة.", ans: true },
+      { id: 58, q: "السحب الركامية الضخمة ترتبط عادةً بالهواء غير المستقر.", ans: true },
+      { id: 59, q: "جهاز Radiosonde يُستخدم لقياس خصائص الغلاف الجوي رأسياً.", ans: true },
+      { id: 60, q: "في صفحة 8، يرتفع الضغط الجوي عند السطح مقارنة بالطبقات العليا.", ans: true },
+      { id: 61, q: "في صفحة 8، تنخفض درجة حرارة الطرد الصاعد من 32°C عند السطح إلى 2°C عند 3000m.", ans: true },
+      { id: 62, q: "في صفحة 12، معدل التبريد الجاف يساوي 10°C/1000m.", ans: true },
+      { id: 63, q: "في صفحة 12، بعد الوصول إلى LCL عند 3000m يصبح معدل التبريد أبطأ.", ans: true },
+      { id: 64, q: "في صفحة 12، عند 5000m تصل درجة الحرارة إلى 8°C.", ans: false, note: "في الملحق يظهر «خطأ» (ومع وجود تشوه OCR في الجدول)." },
+      { id: 65, q: "الانقلاب الحراري (Inversion) يُعد من سمات الاستقرارية.", ans: true },
+      { id: 66, q: "في مخطط Fumigation، يختلط الدخان للأسفل فقط دون أي استقرار.", ans: false },
+      { id: 67, q: "في مخطط Lofting، يرتفع الدخان فوق طبقة انقلاب سطحي.", ans: true },
+      { id: 68, q: "الرفع التضاريسي يُعد أحد أسباب تعزيز عدم الاستقرارية.", ans: true },
+      { id: 69, q: "الرفع الجبهي يُعد أحد أسباب تعزيز عدم الاستقرارية.", ans: true },
+      { id: 70, q: "التبريد الإشعاعي لسطح الأرض يحدث نهاراً فقط.", ans: false },
+      { id: 71, q: "الكثافة الأقل للطرد الهوائي تشجع على الطفو والصعود.", ans: true },
+      { id: 72, q: "الكثافة الأكبر للطرد الهوائي تشجع على الهبوط.", ans: true },
+      { id: 73, q: "في عدم الاستقرارية المشروطة، يكون الهواء دائماً غير مستقر حتى لو كان جافاً.", ans: false },
+      { id: 74, q: "في الاستقرارية المطلقة، يكون الهواء مقاوماً للحركة الرأسية في الحالتين الجافة والرطبة.", ans: true },
+      { id: 75, q: "يتبادل الطرد الهوائي في النموذج الأدياباتي الحرارة بحرية مع البيئة المحيطة.", ans: false },
+      { id: 76, q: "حجم الطرد الهوائي عادةً بضع مئات من الأمتار المكعبة.", ans: true },
+      { id: 77, q: "عندما يتكثف بخار الماء يرتبط ذلك بـ WALR.", ans: true },
+      { id: 78, q: "في حالة T_parcel > T_air يكون الهواء مستقراً.", ans: false },
+      { id: 79, q: "في حالة T_parcel < T_air يكون الهواء مستقراً.", ans: true },
+      { id: 80, q: "في حالة T_parcel = T_air يكون الهواء متعادلاً.", ans: true },
+      { id: 81, q: "السحب الناتجة عن الهواء المستقر تكون غالباً ذات امتداد رأسي محدود.", ans: true },
+      { id: 82, q: "السحب الناتجة عن الهواء غير المستقر غالباً ما تصحبها أمطار غزيرة.", ans: true },
+      { id: 83, q: "التسخين الشمسي المكثف يرفع درجة حرارة الطبقة السفلى للغلاف الجوي.", ans: true },
+      { id: 84, q: "الهبوط العام في عمود الهواء يقلل الاستقرارية.", ans: false },
+      { id: 85, q: "صحراء ظل المطر تقع خلف الحاجز الجبلي بالنسبة للرياح الرطبة.", ans: true },
+      { id: 86, q: "في شريحة LCL صفحة 3، يظهر خط LCL عند مستوى التكثف.", ans: true },
+      { id: 87, q: "في الرفع الجبهي، يتصادم الهواء الدافئ والبارد دون أي اختلاف في الكثافة.", ans: false },
+      { id: 88, q: "التقارب الهوائي يُعد من عمليات صعود الهواء.", ans: true },
+      { id: 89, q: "الحمل الحراري الموضعي يعتمد على التسخين المتساوي تماماً للأرض.", ans: false },
+      { id: 90, q: "Dry Adiabatic Lapse Rate اختصار لـ DALR.", ans: true },
+      { id: 91, q: "Wet Adiabatic Lapse Rate اختصار لـ WALR.", ans: true },
+      { id: 92, q: "Lifted Condensation Level اختصار لـ LCL.", ans: true },
+      { id: 93, q: "يمكن تطبيق WALR على الكتل الهوائية الهابطة وفق المحاضرة.", ans: false },
+      { id: 94, q: "في مخطط الاستقرارية (صفحة 13)، الكرة الحمراء تمثل Unstable.", ans: true },
+      { id: 95, q: "في مخطط الاستقرارية (صفحة 13)، الكرة الزرقاء تمثل Stable.", ans: true },
+      { id: 96, q: "في مخطط الاستقرارية (صفحة 13)، الكرة الخضراء تمثل Neutral.", ans: true },
+      { id: 97, q: "التبريد الإشعاعي من قمم السحب يعزز عدم الاستقرارية.", ans: true },
+      { id: 98, q: "عبور كتلة هوائية فوق سطح بارد يعزز الاستقرارية.", ans: true },
+      { id: 99, q: "عبور كتلة هوائية فوق سطح دافئ يعزز عدم الاستقرارية.", ans: true },
+      { id: 100, q: "الهبوط العام (Subsidence) يمكن أن يؤدي إلى تبخر السحب.", ans: true }
+    ];
+
+    // =========================================================================
+    // 2. STATE & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'lecture9_stability_quiz_v1';
+    const defaultState = {
+      theme: 'light',
+      mode: 'mcq',
+      filter: 'all',
+      singleView: false,
+      singleIndex: 0,
+      answers: { mcq: {}, tf: {} }, // key -> selected index (0..3 for mcq, true/false for tf)
+      flags: { mcq: {}, tf: {} },   // key -> boolean
+      bestAccuracy: { mcq: 0, tf: 0, mixed20: 0, mixed30: 0 },
+      mixedIds: [],
+      timerSeconds: 0,
+      timerRunning: false
+    };
+
+    let state = loadState();
+    let timerInterval = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // =========================================================================
+    // 3. HELPERS & MODE DATA
+    // =========================================================================
+    function getActiveQuestions() {
+      if (state.mode === 'mcq') {
+        return MCQ_QUESTIONS.map(q => ({ ...q, type: 'mcq', key: `mcq-${q.id}` }));
+      }
+      if (state.mode === 'tf') {
+        return TF_QUESTIONS.map(q => ({ ...q, type: 'tf', key: `tf-${q.id}` }));
+      }
+      if (state.mode === 'mixed20' || state.mode === 'mixed30') {
+        const count = state.mode === 'mixed20' ? 20 : 30;
+        if (!state.mixedIds || state.mixedIds.length !== count) {
+          buildMixedSet(count);
+        }
+        return state.mixedIds.map(k => {
+          const [type, idStr] = k.split('-');
+          const id = Number(idStr);
+          const src = type === 'mcq' ? MCQ_QUESTIONS.find(x => x.id === id) : TF_QUESTIONS.find(x => x.id === id);
+          return { ...src, type, key: k };
+        });
+      }
+      return [];
+    }
+
+    function buildMixedSet(count) {
+      const pool = [
+        ...MCQ_QUESTIONS.map(q => `mcq-${q.id}`),
+        ...TF_QUESTIONS.map(q => `tf-${q.id}`)
+      ];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      state.mixedIds = pool.slice(0, count);
+      saveState();
+    }
+
+    function getUserAnswer(item) {
+      return state.answers[item.type][item.id];
+    }
+
+    function isAnswered(item) {
+      const v = getUserAnswer(item);
+      return v !== undefined && v !== null;
+    }
+
+    function isCorrect(item) {
+      const v = getUserAnswer(item);
+      if (v === undefined || v === null) return false;
+      return v === item.ans;
+    }
+
+    function isFlagged(item) {
+      return Boolean(state.flags[item.type][item.id]);
+    }
+
+    // =========================================================================
+    // 4. RENDERING
+    // =========================================================================
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', state.theme === 'dark');
+    }
+
+    function renderTabs() {
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === state.mode;
+        btn.className = `mode-btn px-4 py-2.5 rounded-xl text-sm font-bold transition ${
+          active
+            ? 'bg-sky-600 text-white shadow'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+        }`;
+      });
+    }
+
+    function renderStats() {
+      const items = getActiveQuestions();
+      const answeredItems = items.filter(isAnswered);
+      const correctCount = items.filter(isCorrect).length;
+      const accuracy = answeredItems.length ? Math.round((correctCount / answeredItems.length) * 100) : 0;
+      const flaggedCount = Object.values(state.flags.mcq).filter(Boolean).length + Object.values(state.flags.tf).filter(Boolean).length;
+      const best = state.bestAccuracy[state.mode] || 0;
+
+      document.getElementById('statScore').textContent = `${correctCount} / ${items.length}`;
+      document.getElementById('statAccuracy').textContent = `${accuracy}%`;
+      document.getElementById('statFlagged').textContent = flaggedCount;
+      document.getElementById('statBest').textContent = `${best}%`;
+
+      const pct = items.length ? Math.round((answeredItems.length / items.length) * 100) : 0;
+      document.getElementById('progressLabel').textContent = `التقدم: ${answeredItems.length} من ${items.length}`;
+      document.getElementById('progressPercent').textContent = `${pct}%`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+
+      const mins = String(Math.floor(state.timerSeconds / 60)).padStart(2, '0');
+      const secs = String(state.timerSeconds % 60).padStart(2, '0');
+      document.getElementById('statTimer').textContent = `${mins}:${secs}`;
+      document.getElementById('btnToggleTimer').textContent = state.timerRunning ? 'إيقاف' : 'تشغيل';
+    }
+
+    function renderQuiz() {
+      const isReview = state.mode === 'review';
+      document.getElementById('quizControls').classList.toggle('hidden', isReview);
+      document.getElementById('reviewPanel').classList.toggle('hidden', !isReview);
+      document.getElementById('quizContainer').classList.toggle('hidden', isReview);
+      document.getElementById('singleNav').classList.toggle('hidden', isReview || !state.singleView);
+
+      if (isReview) {
+        renderReview('wrong');
+        return;
+      }
+
+      const all = getActiveQuestions();
+      let filtered = all;
+      if (state.filter === 'unanswered') filtered = all.filter(q => !isAnswered(q));
+      if (state.filter === 'wrong') filtered = all.filter(q => isAnswered(q) && !isCorrect(q));
+      if (state.filter === 'flagged') filtered = all.filter(isFlagged);
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === state.filter;
+        btn.className = `filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+          active ? 'bg-sky-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+        }`;
+      });
+
+      document.getElementById('btnViewToggle').textContent = state.singleView ? 'عرض: جميع الأسئلة' : 'عرض: سؤال بسؤال';
+
+      const container = document.getElementById('quizContainer');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-slate-500">لا توجد أسئلة مطابقة للفلتر الحالي.</div>`;
+        document.getElementById('singleNav').classList.add('hidden');
+        return;
+      }
+
+      if (state.singleView) {
+        if (state.singleIndex >= filtered.length) state.singleIndex = 0;
+        const item = filtered[state.singleIndex];
+        container.innerHTML = renderQuestionCard(item, state.singleIndex);
+        document.getElementById('singleNav').classList.remove('hidden');
+        document.getElementById('singleCounter').textContent = `${state.singleIndex + 1} / ${filtered.length}`;
+      } else {
+        container.innerHTML = filtered.map((item, idx) => renderQuestionCard(item, idx)).join('');
+      }
+
+      bindQuestionEvents();
+    }
+
+    function renderQuestionCard(item, idx) {
+      const userAns = getUserAnswer(item);
+      const answered = isAnswered(item);
+      const flagged = isFlagged(item);
+      const badge = item.type === 'mcq' ? 'اختيار من متعدد' : 'صح وخطأ';
+
+      let optionsHtml = '';
+      if (item.type === 'mcq') {
+        const letters = ['أ', 'ب', 'ج', 'د'];
+        optionsHtml = item.opts.map((opt, i) => {
+          let cls = 'border-slate-200 dark:border-slate-700 hover:border-sky-400';
+          if (answered) {
+            if (i === item.ans) cls = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-bold';
+            else if (i === userAns) cls = 'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200 font-bold';
+          }
+          return `
+            <button type="button" data-key="${item.key}" data-val="${i}" class="opt-btn w-full text-right p-3.5 rounded-xl border transition flex items-center gap-3 ${cls}">
+              <span class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs font-extrabold shrink-0">${letters[i]}</span>
+              <span class="text-sm leading-relaxed">${opt}</span>
+            </button>
+          `;
+        }).join('');
+      } else {
+        optionsHtml = [true, false].map(val => {
+          const label = val ? 'صح' : 'خطأ';
+          let cls = 'border-slate-200 dark:border-slate-700 hover:border-sky-400';
+          if (answered) {
+            if (val === item.ans) cls = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-bold';
+            else if (val === userAns) cls = 'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200 font-bold';
+          }
+          return `
+            <button type="button" data-key="${item.key}" data-val="${val}" class="opt-btn flex-1 p-3.5 rounded-xl border transition text-center font-bold ${cls}">
+              ${label}
+            </button>
+          `;
+        }).join('');
+      }
+
+      const feedback = answered
+        ? (isCorrect(item)
+            ? `<div class="mt-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 text-xs font-bold">✓ إجابة صحيحة${item.note ? ` — ${item.note}` : ''}</div>`
+            : `<div class="mt-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 text-xs font-bold">✕ إجابة خاطئة — الإجابة الصحيحة: ${item.type === 'mcq' ? item.opts[item.ans] : (item.ans ? 'صح' : 'خطأ')}${item.note ? ` — ${item.note}` : ''}</div>`)
+        : '';
+
+      return `
+        <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <div class="flex items-start justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 text-xs font-extrabold">#${item.id}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold">${badge}</span>
+            </div>
+            <button type="button" data-flag="${item.key}" class="flag-btn px-3 py-1 rounded-lg text-xs font-bold border ${flagged ? 'bg-amber-100 dark:bg-amber-950/60 border-amber-400 text-amber-800 dark:text-amber-200' : 'border-slate-200 dark:border-slate-700 text-slate-500'}">
+              ${flagged ? '★ مُعلّم' : '☆ تعليم'}
+            </button>
+          </div>
+          <h3 class="text-base font-bold leading-relaxed mb-4">${item.q}</h3>
+          <div class="${item.type === 'mcq' ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5' : 'flex gap-3'}">
+            ${optionsHtml}
+          </div>
+          ${feedback}
+        </article>
+      `;
+    }
+
+    function bindQuestionEvents() {
+      document.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [type, idStr] = btn.dataset.key.split('-');
+          const id = Number(idStr);
+          const val = type === 'mcq' ? Number(btn.dataset.val) : (btn.dataset.val === 'true');
+          state.answers[type][id] = val;
+          saveState();
+          renderStats();
+          renderQuiz();
+        });
+      });
+
+      document.querySelectorAll('.flag-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [type, idStr] = btn.dataset.flag.split('-');
+          const id = Number(idStr);
+          state.flags[type][id] = !state.flags[type][id];
+          saveState();
+          renderStats();
+          renderQuiz();
+        });
+      });
+    }
+
+    function renderReview(kind) {
+      const list = document.getElementById('reviewList');
+      let items = [];
+      if (kind === 'wrong') {
+        const mcqWrong = MCQ_QUESTIONS.filter(q => state.answers.mcq[q.id] !== undefined && state.answers.mcq[q.id] !== q.ans)
+          .map(q => ({ ...q, type: 'mcq', ansText: q.opts[q.ans] }));
+        const tfWrong = TF_QUESTIONS.filter(q => state.answers.tf[q.id] !== undefined && state.answers.tf[q.id] !== q.ans)
+          .map(q => ({ ...q, type: 'tf', ansText: q.ans ? 'صح' : 'خطأ' }));
+        items = [...mcqWrong, ...tfWrong];
+      } else if (kind === 'mcq') {
+        items = MCQ_QUESTIONS.map(q => ({ ...q, type: 'mcq', ansText: q.opts[q.ans] }));
+      } else {
+        items = TF_QUESTIONS.map(q => ({ ...q, type: 'tf', ansText: q.ans ? 'صح' : 'خطأ' }));
+      }
+
+      if (!items.length) {
+        list.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-slate-500">لا توجد عناصر للعرض في هذا التبويب.</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(item => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-extrabold text-sky-600">${item.type === 'mcq' ? 'اختيار من متعدد' : 'صح وخطأ'} #${item.id}</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 font-bold">الإجابة: ${item.ansText}</span>
+          </div>
+          <p class="text-sm font-semibold leading-relaxed">${item.q}</p>
+          ${item.note ? `<p class="text-xs text-amber-700 dark:text-amber-300">ملاحظة: ${item.note}</p>` : ''}
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 5. SUMMARY, TIMER, EXPORT & ACTIONS
+    // =========================================================================
+    function openSummary() {
+      const items = getActiveQuestions();
+      const answered = items.filter(isAnswered);
+      const correct = items.filter(isCorrect).length;
+      const wrong = answered.length - correct;
+      const unanswered = items.length - answered.length;
+      const pct = items.length ? Math.round((correct / items.length) * 100) : 0;
+
+      if (state.bestAccuracy[state.mode] !== undefined && pct > state.bestAccuracy[state.mode]) {
+        state.bestAccuracy[state.mode] = pct;
+        saveState();
+      }
+
+      document.getElementById('sumPercent').textContent = `${pct}%`;
+      document.getElementById('sumCorrect').textContent = correct;
+      document.getElementById('sumWrong').textContent = wrong;
+      document.getElementById('sumUnanswered').textContent = unanswered;
+      document.getElementById('summaryPanel').classList.remove('hidden');
+      renderStats();
+    }
+
+    function startTimerIfNeeded() {
+      clearInterval(timerInterval);
+      if (state.timerRunning) {
+        timerInterval = setInterval(() => {
+          state.timerSeconds += 1;
+          saveState();
+          renderStats();
+        }, 1000);
+      }
+    }
+
+    function downloadHtml() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'اختبار_الاستقرارية_وتكون_السحب.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('تم بدء تحميل ملف HTML');
+    }
+
+    // Event Listeners
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+    });
+
+    document.getElementById('btnDownload').addEventListener('click', downloadHtml);
+    document.getElementById('btnPrint').addEventListener('click', () => window.print());
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = structuredClone(defaultState);
+      clearInterval(timerInterval);
+      document.getElementById('summaryPanel').classList.add('hidden');
+      applyTheme();
+      renderTabs();
+      renderStats();
+      renderQuiz();
+      showToast('تم تصفير التقدم بنجاح');
+    });
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        state.singleIndex = 0;
+        if (state.mode === 'mixed20') buildMixedSet(20);
+        if (state.mode === 'mixed30') buildMixedSet(30);
+        document.getElementById('summaryPanel').classList.add('hidden');
+        saveState();
+        renderTabs();
+        renderStats();
+        renderQuiz();
+      });
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.dataset.filter;
+        state.singleIndex = 0;
+        saveState();
+        renderQuiz();
+      });
+    });
+
+    document.getElementById('btnViewToggle').addEventListener('click', () => {
+      state.singleView = !state.singleView;
+      state.singleIndex = 0;
+      saveState();
+      renderQuiz();
+    });
+
+    document.getElementById('btnPrev').addEventListener('click', () => {
+      state.singleIndex = Math.max(0, state.singleIndex - 1);
+      renderQuiz();
+    });
+
+    document.getElementById('btnNext').addEventListener('click', () => {
+      state.singleIndex += 1;
+      renderQuiz();
+    });
+
+    document.getElementById('btnFinishQuiz').addEventListener('click', openSummary);
+    document.getElementById('btnCloseSummary').addEventListener('click', () => {
+      document.getElementById('summaryPanel').classList.add('hidden');
+    });
+
+    document.getElementById('btnRetryWrong').addEventListener('click', () => {
+      state.filter = 'wrong';
+      state.singleIndex = 0;
+      document.getElementById('summaryPanel').classList.add('hidden');
+      saveState();
+      renderQuiz();
+    });
+
+    document.getElementById('btnToggleTimer').addEventListener('click', () => {
+      state.timerRunning = !state.timerRunning;
+      saveState();
+      startTimerIfNeeded();
+      renderStats();
+    });
+
+    document.getElementById('btnReviewWrongOnly').addEventListener('click', () => renderReview('wrong'));
+    document.getElementById('btnReviewAllMcq').addEventListener('click', () => renderReview('mcq'));
+    document.getElementById('btnReviewAllTf').addEventListener('click', () => renderReview('tf'));
+
+    // Init
+    applyTheme();
+    renderTabs();
+    renderStats();
+    renderQuiz();
+    startTimerIfNeeded();
+  </script>
+</body>
+</html>
